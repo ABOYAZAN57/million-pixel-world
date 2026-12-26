@@ -6,162 +6,171 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Million Pixel World</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#101827;color:white;
- font-family:Arial,sans-serif;text-align:center;
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 12px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
 }
-header{padding:30px 15px}
-h1{font-size:32px;color:#55d6a2}
-p{color:#cbd5e1;line-height:1.7}
-button{
- padding:12px 20px;border:0;border-radius:8px;
- background:#20b486;color:white;font-size:16px;
- cursor:pointer;margin:8px;
+h1 { font-size: 30px; margin: 12px 0; }
+p { color: #cbd5e1; }
+button {
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #eab308;
+  color: #111827;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px;
 }
-.container{max-width:850px;margin:auto;padding:15px}
-.info{
- background:#1d293b;padding:18px;border-radius:12px;
- margin:20px 0;
+.board {
+  width: 100%;
+  max-width: 650px;
+  margin: 22px auto;
+  background: white;
+  border: 3px solid #64748b;
+  border-radius: 4px;
+  overflow: hidden;
 }
-.board{
- width:100%;max-width:650px;margin:20px auto;
- background:white;border:3px solid #20b486;
- border-radius:5px;overflow:hidden;
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
 }
-canvas{display:block;width:100%;height:auto;cursor:crosshair}
-#selected{color:#55d6a2;font-weight:bold}
-footer{padding:30px;color:#94a3b8}
+#info {
+  max-width: 650px;
+  margin: 15px auto;
+  padding: 15px;
+  background: #1e293b;
+  border-radius: 10px;
+  color: #facc15;
+  line-height: 1.8;
+}
+footer {
+  margin-top: 28px;
+  color: #94a3b8;
+  font-size: 14px;
+}
 </style>
 </head>
 <body>
 
-<header>
-<h1>Million Pixel World</h1>
-<p id="subtitle">The World is Your Advertising Space</p>
-<button onclick="changeLanguage()" id="lang">العربية</button>
-</header>
+<h1 id="title">Million Pixel World</h1>
+<p id="subtitle">Own a pixel. Make your mark on the world!</p>
 
-<div class="container">
-<div class="info">
-<h2 id="heading">Own Your Pixel. Advertise Worldwide.</h2>
-<p id="description">
-Choose your pixel and reserve your advertising space.
-</p>
-<h2 id="price">1 Pixel = $1</h2>
-<p id="count">1,000,000 Pixels Available</p>
-</div>
+<button onclick="changeLanguage()" id="languageButton">
+العربية
+</button>
 
 <div class="board">
-<canvas id="pixels" width="1000" height="1000"></canvas>
+  <canvas id="pixelBoard" width="1000" height="1000"></canvas>
 </div>
 
-<div class="info">
-<h3 id="selectionTitle">Your Selection</h3>
-<p id="selected">Select a pixel on the board</p>
-<p id="priceSelected">Price: $0</p>
-<p id="notice">Purchases will be enabled soon.</p>
-</div>
+<div id="info">
+  Click any pixel to select it.<br>
+  X: - | Y: - | Price: $1
 </div>
 
-<footer>
-Million Pixel World © 2026
+<footer id="footer">
+  Pixel purchases will be activated soon.
 </footer>
 
 <script>
-const canvas = document.getElementById("pixels");
+const canvas = document.getElementById("pixelBoard");
 const ctx = canvas.getContext("2d");
-const size = 1000;
-let selected = null;
-let arabic = false;
 
-function drawBoard(){
- ctx.fillStyle="#ffffff";
- ctx.fillRect(0,0,size,size);
+let selectedX = -1;
+let selectedY = -1;
+let isArabic = false;
 
- ctx.strokeStyle="#e5e7eb";
- ctx.lineWidth=0.5;
+function drawBoard() {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 1000, 1000);
 
- for(let i=0;i<=size;i++){
-   ctx.beginPath();
-   ctx.moveTo(i,0);
-   ctx.lineTo(i,size);
-   ctx.stroke();
+  // Draw the one-million-pixel grid
+  ctx.beginPath();
+  for (let i = 0; i <= 1000; i++) {
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 1000);
+    ctx.moveTo(0, i);
+    ctx.lineTo(1000, i);
+  }
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
-   ctx.beginPath();
-   ctx.moveTo(0,i);
-   ctx.lineTo(size,i);
-   ctx.stroke();
- }
+  // Darker guide lines every 10 pixels
+  ctx.beginPath();
+  for (let i = 0; i <= 1000; i += 10) {
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 1000);
+    ctx.moveTo(0, i);
+    ctx.lineTo(1000, i);
+  }
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
- if(selected){
-   ctx.fillStyle="#20b486";
-   ctx.fillRect(selected.x,selected.y,1,1);
-   ctx.strokeStyle="#087b59";
-   ctx.lineWidth=3;
-   ctx.strokeRect(selected.x,selected.y,1,1);
- }
+  // Highlight selected pixel
+  if (selectedX >= 0 && selectedY >= 0) {
+    ctx.fillStyle = "rgba(234, 179, 8, 0.75)";
+    ctx.fillRect(selectedX, selectedY, 1, 1);
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(selectedX, selectedY, 1, 1);
+  }
 }
 
-canvas.addEventListener("click",function(e){
- const rect=canvas.getBoundingClientRect();
- const x=Math.floor((e.clientX-rect.left)*size/rect.width);
- const y=Math.floor((e.clientY-rect.top)*size/rect.height);
+canvas.addEventListener("click", function(event) {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((event.clientX - rect.left) / rect.width * 1000);
+  const y = Math.floor((event.clientY - rect.top) / rect.height * 1000);
 
- selected={x,y};
- drawBoard();
+  selectedX = Math.max(0, Math.min(999, x));
+  selectedY = Math.max(0, Math.min(999, y));
 
- document.getElementById("selected").textContent =
- arabic ? `المربع: X ${x+1} - Y ${y+1}` :
- `Pixel: X ${x+1} - Y ${y+1}`;
+  drawBoard();
 
- document.getElementById("priceSelected").textContent =
- arabic ? "السعر: 1 دولار" : "Price: $1";
+  document.getElementById("info").innerHTML =
+    (isArabic
+      ? "البكسل المحدد<br>"
+      : "Selected pixel<br>") +
+    "X: " + selectedX +
+    " | Y: " + selectedY +
+    " | Price: $1";
 });
 
-function changeLanguage(){
- arabic=!arabic;
- document.documentElement.lang=arabic?"ar":"en";
- document.documentElement.dir=arabic?"rtl":"ltr";
+function changeLanguage() {
+  isArabic = !isArabic;
+  document.documentElement.lang = isArabic ? "ar" : "en";
+  document.documentElement.dir = isArabic ? "rtl" : "ltr";
 
- document.getElementById("lang").textContent=
- arabic?"English":"العربية";
+  document.getElementById("title").textContent =
+    isArabic ? "عالم المليون بكسل" : "Million Pixel World";
 
- document.getElementById("subtitle").textContent=
- arabic?"العالم كله مساحة إعلانية لك":"The World is Your Advertising Space";
+  document.getElementById("subtitle").textContent =
+    isArabic ? "امتلك بكسلاً واترك بصمتك في العالم!" :
+    "Own a pixel. Make your mark on the world!";
 
- document.getElementById("heading").textContent=
- arabic?"امتلك بكسلك وأعلن للعالم":"Own Your Pixel. Advertise Worldwide.";
+  document.getElementById("languageButton").textContent =
+    isArabic ? "English" : "العربية";
 
- document.getElementById("description").textContent=
- arabic?"اختر البكسل الخاص بك واحجز مساحة إعلانية.":"Choose your pixel and reserve your advertising space.";
+  document.getElementById("footer").textContent =
+    isArabic ? "سيتم تفعيل شراء البكسلات قريباً." :
+    "Pixel purchases will be activated soon.";
 
- document.getElementById("count").textContent=
- arabic?"مليون بكسل متاح":"1,000,000 Pixels Available";
-
- document.getElementById("selectionTitle").textContent=
- arabic?"اختيارك":"Your Selection";
-
- document.getElementById("notice").textContent=
- arabic?"سيتم تفعيل الشراء قريباً.":"Purchases will be enabled soon.";
-
- if(selected){
- document.getElementById("selected").textContent=
- arabic?`المربع: X ${selected.x+1} - Y ${selected.y+1}`:
- `Pixel: X ${selected.x+1} - Y ${selected.y+1}`;
-
- document.getElementById("priceSelected").textContent=
- arabic?"السعر: 1 دولار":"Price: $1";
- }else{
- document.getElementById("selected").textContent=
- arabic?"اختر بكسلاً من اللوحة":"Select a pixel on the board";
- document.getElementById("priceSelected").textContent=
- arabic?"السعر: 0 دولار":"Price: $0";
- }
+  document.getElementById("info").innerHTML =
+    isArabic ? "اضغط على أي بكسل لتحديده." :
+    "Click any pixel to select it.";
 }
 
 drawBoard();
 </script>
 </body>
 </html>
-
