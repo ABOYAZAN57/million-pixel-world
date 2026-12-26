@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Million Pixel World</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{padding:30px 15px}
+h1{font-size:32px;color:#55d6a2}
+p{color:#cbd5e1;line-height:1.7}
+button{
+ padding:12px 20px;border:0;border-radius:8px;
+ background:#20b486;color:white;font-size:16px;
+ cursor:pointer;margin:8px;
+}
+.container{max-width:850px;margin:auto;padding:15px}
+.info{
+ background:#1d293b;padding:18px;border-radius:12px;
+ margin:20px 0;
+}
+.board{
+ width:100%;max-width:650px;margin:20px auto;
+ background:white;border:3px solid #20b486;
+ border-radius:5px;overflow:hidden;
+}
+canvas{display:block;width:100%;height:auto;cursor:crosshair}
+#selected{color:#55d6a2;font-weight:bold}
+footer{padding:30px;color:#94a3b8}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Million Pixel World</h1>
+<p id="subtitle">The World is Your Advertising Space</p>
+<button onclick="changeLanguage()" id="lang">العربية</button>
+</header>
+
+<div class="container">
+<div class="info">
+<h2 id="heading">Own Your Pixel. Advertise Worldwide.</h2>
+<p id="description">
+Choose your pixel and reserve your advertising space.
+</p>
+<h2 id="price">1 Pixel = $1</h2>
+<p id="count">1,000,000 Pixels Available</p>
+</div>
+
+<div class="board">
+<canvas id="pixels" width="1000" height="1000"></canvas>
+</div>
+
+<div class="info">
+<h3 id="selectionTitle">Your Selection</h3>
+<p id="selected">Select a pixel on the board</p>
+<p id="priceSelected">Price: $0</p>
+<p id="notice">Purchases will be enabled soon.</p>
+</div>
+</div>
+
+<footer>
+Million Pixel World © 2026
+</footer>
+
+<script>
+const canvas = document.getElementById("pixels");
+const ctx = canvas.getContext("2d");
+const size = 1000;
+let selected = null;
+let arabic = false;
+
+function drawBoard(){
+ ctx.fillStyle="#ffffff";
+ ctx.fillRect(0,0,size,size);
+
+ ctx.strokeStyle="#e5e7eb";
+ ctx.lineWidth=0.5;
+
+ for(let i=0;i<=size;i++){
+   ctx.beginPath();
+   ctx.moveTo(i,0);
+   ctx.lineTo(i,size);
+   ctx.stroke();
+
+   ctx.beginPath();
+   ctx.moveTo(0,i);
+   ctx.lineTo(size,i);
+   ctx.stroke();
+ }
+
+ if(selected){
+   ctx.fillStyle="#20b486";
+   ctx.fillRect(selected.x,selected.y,1,1);
+   ctx.strokeStyle="#087b59";
+   ctx.lineWidth=3;
+   ctx.strokeRect(selected.x,selected.y,1,1);
+ }
+}
+
+canvas.addEventListener("click",function(e){
+ const rect=canvas.getBoundingClientRect();
+ const x=Math.floor((e.clientX-rect.left)*size/rect.width);
+ const y=Math.floor((e.clientY-rect.top)*size/rect.height);
+
+ selected={x,y};
+ drawBoard();
+
+ document.getElementById("selected").textContent =
+ arabic ? `المربع: X ${x+1} - Y ${y+1}` :
+ `Pixel: X ${x+1} - Y ${y+1}`;
+
+ document.getElementById("priceSelected").textContent =
+ arabic ? "السعر: 1 دولار" : "Price: $1";
+});
+
+function changeLanguage(){
+ arabic=!arabic;
+ document.documentElement.lang=arabic?"ar":"en";
+ document.documentElement.dir=arabic?"rtl":"ltr";
+
+ document.getElementById("lang").textContent=
+ arabic?"English":"العربية";
+
+ document.getElementById("subtitle").textContent=
+ arabic?"العالم كله مساحة إعلانية لك":"The World is Your Advertising Space";
+
+ document.getElementById("heading").textContent=
+ arabic?"امتلك بكسلك وأعلن للعالم":"Own Your Pixel. Advertise Worldwide.";
+
+ document.getElementById("description").textContent=
+ arabic?"اختر البكسل الخاص بك واحجز مساحة إعلانية.":"Choose your pixel and reserve your advertising space.";
+
+ document.getElementById("count").textContent=
+ arabic?"مليون بكسل متاح":"1,000,000 Pixels Available";
+
+ document.getElementById("selectionTitle").textContent=
+ arabic?"اختيارك":"Your Selection";
+
+ document.getElementById("notice").textContent=
+ arabic?"سيتم تفعيل الشراء قريباً.":"Purchases will be enabled soon.";
+
+ if(selected){
+ document.getElementById("selected").textContent=
+ arabic?`المربع: X ${selected.x+1} - Y ${selected.y+1}`:
+ `Pixel: X ${selected.x+1} - Y ${selected.y+1}`;
+
+ document.getElementById("priceSelected").textContent=
+ arabic?"السعر: 1 دولار":"Price: $1";
+ }else{
+ document.getElementById("selected").textContent=
+ arabic?"اختر بكسلاً من اللوحة":"Select a pixel on the board";
+ document.getElementById("priceSelected").textContent=
+ arabic?"السعر: 0 دولار":"Price: $0";
+ }
+}
+
+drawBoard();
+</script>
+</body>
+</html>
+
