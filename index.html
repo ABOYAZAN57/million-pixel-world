@@ -7,6 +7,7 @@
 <title>Million Pixel World</title>
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   padding: 24px 12px;
@@ -15,8 +16,10 @@ body {
   font-family: Arial, sans-serif;
   text-align: center;
 }
+
 h1 { font-size: 30px; margin: 12px 0; }
 p { color: #cbd5e1; }
+
 button {
   padding: 11px 20px;
   border: 0;
@@ -27,22 +30,24 @@ button {
   cursor: pointer;
   margin: 10px;
 }
+
 .board {
   width: 100%;
   max-width: 650px;
   margin: 22px auto;
   background: white;
   border: 3px solid #64748b;
-  border-radius: 4px;
   overflow: hidden;
 }
+
 canvas {
   display: block;
   width: 100%;
   height: auto;
   cursor: crosshair;
-  touch-action: manipulation;
+  touch-action: none;
 }
+
 #info {
   max-width: 650px;
   margin: 15px auto;
@@ -50,8 +55,10 @@ canvas {
   background: #1e293b;
   border-radius: 10px;
   color: #facc15;
-  line-height: 1.8;
+  line-height: 2;
+  overflow-wrap: anywhere;
 }
+
 footer {
   margin-top: 28px;
   color: #94a3b8;
@@ -59,10 +66,14 @@ footer {
 }
 </style>
 </head>
+
 <body>
 
 <h1 id="title">Million Pixel World</h1>
-<p id="subtitle">Own a pixel. Make your mark on the world!</p>
+
+<p id="subtitle">
+Own a pixel. Make your mark on the world!
+</p>
 
 <button onclick="changeLanguage()" id="languageButton">
 العربية
@@ -73,81 +84,187 @@ footer {
 </div>
 
 <div id="info">
-  Click any pixel to select it.<br>
-  X: - | Y: - | Price: $1
+  Drag your finger to select an advertising area.<br>
+  Each pixel costs $1.
 </div>
 
 <footer id="footer">
-  Pixel purchases will be activated soon.
+Pixel purchases will be activated soon.
 </footer>
 
 <script>
 const canvas = document.getElementById("pixelBoard");
 const ctx = canvas.getContext("2d");
 
-let selectedX = -1;
-let selectedY = -1;
 let isArabic = false;
+let dragging = false;
+let startCell = null;
+let endCell = null;
+let selection = null;
+
+function getCell(event) {
+  const rect = canvas.getBoundingClientRect();
+
+  const x = Math.floor(
+    (event.clientX - rect.left) / rect.width * 1000
+  );
+
+  const y = Math.floor(
+    (event.clientY - rect.top) / rect.height * 1000
+  );
+
+  return {
+    x: Math.max(0, Math.min(999, x)),
+    y: Math.max(0, Math.min(999, y))
+  };
+}
+
+function calculateSelection() {
+  if (!startCell || !endCell) return null;
+
+  const x = Math.min(startCell.x, endCell.x);
+  const y = Math.min(startCell.y, endCell.y);
+
+  const width = Math.abs(endCell.x - startCell.x) + 1;
+  const height = Math.abs(endCell.y - startCell.y) + 1;
+
+  return {
+    x,
+    y,
+    width,
+    height,
+    pixels: width * height,
+    price: width * height
+  };
+}
 
 function drawBoard() {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, 1000, 1000);
 
-  // Draw the one-million-pixel grid
+  // Pixel grid
   ctx.beginPath();
+
   for (let i = 0; i <= 1000; i++) {
     ctx.moveTo(i, 0);
     ctx.lineTo(i, 1000);
     ctx.moveTo(0, i);
     ctx.lineTo(1000, i);
   }
+
   ctx.strokeStyle = "#e2e8f0";
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Darker guide lines every 10 pixels
+  // Guide lines every 10 pixels
   ctx.beginPath();
+
   for (let i = 0; i <= 1000; i += 10) {
     ctx.moveTo(i, 0);
     ctx.lineTo(i, 1000);
     ctx.moveTo(0, i);
     ctx.lineTo(1000, i);
   }
+
   ctx.strokeStyle = "#94a3b8";
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Highlight selected pixel
-  if (selectedX >= 0 && selectedY >= 0) {
-    ctx.fillStyle = "rgba(234, 179, 8, 0.75)";
-    ctx.fillRect(selectedX, selectedY, 1, 1);
+  // Selected area
+  selection = calculateSelection();
+
+  if (selection) {
+    ctx.fillStyle = "rgba(234, 179, 8, 0.45)";
+    ctx.fillRect(
+      selection.x,
+      selection.y,
+      selection.width,
+      selection.height
+    );
+
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 3;
-    ctx.strokeRect(selectedX, selectedY, 1, 1);
+    ctx.strokeRect(
+      selection.x,
+      selection.y,
+      selection.width,
+      selection.height
+    );
   }
 }
 
-canvas.addEventListener("click", function(event) {
-  const rect = canvas.getBoundingClientRect();
-  const x = Math.floor((event.clientX - rect.left) / rect.width * 1000);
-  const y = Math.floor((event.clientY - rect.top) / rect.height * 1000);
+function updateInfo() {
+  const info = document.getElementById("info");
 
-  selectedX = Math.max(0, Math.min(999, x));
-  selectedY = Math.max(0, Math.min(999, y));
+  if (!selection) {
+    info.innerHTML = isArabic
+      ? "اسحب إصبعك على اللوحة لتحديد مساحة إعلانية.<br>سعر كل بكسل: 1 دولار."
+      : "Drag your finger to select an advertising area.<br>Each pixel costs $1.";
+    return;
+  }
+
+  if (isArabic) {
+    info.innerHTML =
+      "المساحة المحددة:<br>" +
+      "الموقع: X = " + selection.x +
+      " | Y = " + selection.y + "<br>" +
+      "العرض: " + selection.width + " بكسل<br>" +
+      "الارتفاع: " + selection.height + " بكسل<br>" +
+      "عدد البكسلات: " + selection.pixels.toLocaleString() + "<br>" +
+      "السعر الإجمالي: $" + selection.price.toLocaleString();
+  } else {
+    info.innerHTML =
+      "Selected area:<br>" +
+      "Position: X = " + selection.x +
+      " | Y = " + selection.y + "<br>" +
+      "Width: " + selection.width + " pixels<br>" +
+      "Height: " + selection.height + " pixels<br>" +
+      "Total pixels: " + selection.pixels.toLocaleString() + "<br>" +
+      "Total price: $" + selection.price.toLocaleString();
+  }
+}
+
+canvas.addEventListener("pointerdown", function(event) {
+  event.preventDefault();
+
+  dragging = true;
+  startCell = getCell(event);
+  endCell = startCell;
+
+  canvas.setPointerCapture(event.pointerId);
 
   drawBoard();
+  updateInfo();
+});
 
-  document.getElementById("info").innerHTML =
-    (isArabic
-      ? "البكسل المحدد<br>"
-      : "Selected pixel<br>") +
-    "X: " + selectedX +
-    " | Y: " + selectedY +
-    " | Price: $1";
+canvas.addEventListener("pointermove", function(event) {
+  if (!dragging) return;
+
+  event.preventDefault();
+
+  endCell = getCell(event);
+
+  drawBoard();
+  updateInfo();
+});
+
+canvas.addEventListener("pointerup", function(event) {
+  if (!dragging) return;
+
+  endCell = getCell(event);
+  dragging = false;
+
+  drawBoard();
+  updateInfo();
+});
+
+canvas.addEventListener("pointercancel", function() {
+  dragging = false;
 });
 
 function changeLanguage() {
   isArabic = !isArabic;
+
   document.documentElement.lang = isArabic ? "ar" : "en";
   document.documentElement.dir = isArabic ? "rtl" : "ltr";
 
@@ -155,22 +272,24 @@ function changeLanguage() {
     isArabic ? "عالم المليون بكسل" : "Million Pixel World";
 
   document.getElementById("subtitle").textContent =
-    isArabic ? "امتلك بكسلاً واترك بصمتك في العالم!" :
-    "Own a pixel. Make your mark on the world!";
+    isArabic
+      ? "امتلك بكسلاً واترك بصمتك في العالم!"
+      : "Own a pixel. Make your mark on the world!";
 
   document.getElementById("languageButton").textContent =
     isArabic ? "English" : "العربية";
 
   document.getElementById("footer").textContent =
-    isArabic ? "سيتم تفعيل شراء البكسلات قريباً." :
-    "Pixel purchases will be activated soon.";
+    isArabic
+      ? "سيتم تفعيل شراء البكسلات قريباً."
+      : "Pixel purchases will be activated soon.";
 
-  document.getElementById("info").innerHTML =
-    isArabic ? "اضغط على أي بكسل لتحديده." :
-    "Click any pixel to select it.";
+  updateInfo();
 }
 
 drawBoard();
+updateInfo();
 </script>
+
 </body>
 </html>
